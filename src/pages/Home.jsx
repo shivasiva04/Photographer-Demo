@@ -300,7 +300,7 @@ const Footer = () => {
 const Home = () => {
   return (
     // 'snap-y snap-mandatory' creates the sticky scroll effect on compatible devices (Laptops)
-    <div className="bg-[#050505] h-screen overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar">
+    <div className="home-scroll bg-[#050505] h-screen overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar">
       <ProgressBar />
       <div className="snap-start"><Hero /></div>
       <div className="snap-start"><Portfolio /></div>

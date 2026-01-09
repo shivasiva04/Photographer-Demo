@@ -3,14 +3,12 @@ import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react
 import { Menu, X, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Import Pages
 import Home from './pages/Home';
 import Portfolio from './pages/Portfolio';
 import SessionBuilder from './pages/SessionBuilder';
 import Retainer from './pages/Retainer';
 import Events from './pages/Events';
 
-// DESKTOP NAV LINK 
 const NavLink = ({ to, children }) => {
   const location = useLocation();
   const isActive = location.pathname === to;
@@ -30,7 +28,6 @@ const NavLink = ({ to, children }) => {
   );
 };
 
-//  MOBILE NAV ITEM 
 const MobileNavLink = ({ to, label, number, onClick, delay }) => {
   return (
     <motion.div
@@ -53,26 +50,97 @@ const MobileNavLink = ({ to, label, number, onClick, delay }) => {
   );
 };
 
-//NAVBAR  
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
+  const [isScrolled, setIsScrolled] = useState(false);
 
-  // Close menu when route changes
   useEffect(() => {
     setIsOpen(false);
   }, [location]);
 
-  // Lock scroll when menu is open
   useEffect(() => {
     if (isOpen) document.body.style.overflow = 'hidden';
     else document.body.style.overflow = 'unset';
   }, [isOpen]);
 
+  useEffect(() => {
+    const isHomePage = location.pathname === '/';
+    const isPortfolioPage = location.pathname === '/portfolio';
+    
+    if (isHomePage) {
+      // For home page, listen to the home-scroll container
+      const handleHomeScroll = (e) => {
+        setIsScrolled(e.target.scrollTop > 20);
+      };
+
+      // Wait for the DOM to be ready
+      const checkHomeContainer = () => {
+        const homeContainer = document.querySelector('.home-scroll');
+        if (homeContainer) {
+          homeContainer.addEventListener('scroll', handleHomeScroll);
+          // Check initial scroll position
+          setIsScrolled(homeContainer.scrollTop > 20);
+          
+          return () => {
+            homeContainer.removeEventListener('scroll', handleHomeScroll);
+          };
+        }
+      };
+
+      // Try immediately and with a short delay to ensure DOM is ready
+      const cleanup = checkHomeContainer();
+      const timeout = setTimeout(checkHomeContainer, 100);
+      
+      return () => {
+        if (cleanup) cleanup();
+        clearTimeout(timeout);
+      };
+    } else if (isPortfolioPage) {
+      // For portfolio page, also transparent at top, show background when scrolled
+      const handleWindowScroll = () => {
+        setIsScrolled(window.scrollY > 20);
+      };
+
+      window.addEventListener('scroll', handleWindowScroll, { passive: true });
+      // Check initial scroll position
+      setIsScrolled(window.scrollY > 20);
+      
+      return () => {
+        window.removeEventListener('scroll', handleWindowScroll);
+      };
+    } else {
+      // For other pages (session, retainer, events), listen to window scroll
+      const handleWindowScroll = () => {
+        setIsScrolled(window.scrollY > 20);
+      };
+
+      window.addEventListener('scroll', handleWindowScroll, { passive: true });
+      // Check initial scroll position
+      setIsScrolled(window.scrollY > 20);
+      
+      return () => {
+        window.removeEventListener('scroll', handleWindowScroll);
+      };
+    }
+  }, [location]);
+
+  // Determine background visibility
+  const isHomePage = location.pathname === '/';
+  const isPortfolioPage = location.pathname === '/portfolio';
+  // Home page & Portfolio page: only show background when scrolled
+  // Other pages: ALWAYS show background
+  const showBackground = (isHomePage || isPortfolioPage) ? isScrolled : true;
+
   return (
     <>
-      {/* FIXED NAVBAR HEADER */}
-      <nav className="fixed w-full z-[999] top-0 left-0 bg-[#050505]/90 backdrop-blur-xl border-b border-white/5 h-20">
+      <nav 
+        className={`fixed w-full z-[999] top-0 left-0 h-20 transition-all duration-300 ${
+          showBackground
+            ? 'bg-[#050505]/90 backdrop-blur-xl border-b border-white/5' 
+            : 'bg-transparent border-transparent'
+        }`}
+      >
         <div className="max-w-[1600px] mx-auto px-6 lg:px-12 h-full">
           <div className="flex items-center justify-between h-full">
             
@@ -92,7 +160,7 @@ const Navbar = () => {
               </Link>
             </div>
             
-            {/* Mobile Toggle Button */}
+            {/* Mobile Toggle */}
             <button 
               onClick={() => setIsOpen(!isOpen)} 
               className="md:hidden text-white z-[1000] p-2 -mr-2 hover:text-[#C6A688] transition-colors focus:outline-none"
@@ -103,7 +171,7 @@ const Navbar = () => {
         </div>
       </nav>
       
-      {/* MOBILE MENU OVERLAY */}
+      {/* Mobile Menu Overlay */}
       <AnimatePresence>
         {isOpen && (
           <motion.div 
@@ -111,10 +179,8 @@ const Navbar = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            
             className="md:hidden fixed inset-0 z-[990] bg-[#050505] flex flex-col pt-20 h-[100dvh]"
           >
-             {/* SCROLLABLE LINKS AREA */}
              <div className="flex-1 overflow-y-auto px-6 py-4">
                <div className="flex flex-col space-y-2">
                  <MobileNavLink to="/" label="Studio Home" number="/01" onClick={() => setIsOpen(false)} delay={0.1} />
@@ -125,12 +191,11 @@ const Navbar = () => {
                </div>
              </div>
              
-             {/* FIXED BOTTOM FOOTER (Always visible due to shrink-0) */}
              <motion.div 
                initial={{ y: 20, opacity: 0 }}
                animate={{ y: 0, opacity: 1 }}
                transition={{ delay: 0.4 }}
-               className="shrink-0 p-6 border-t border-white/10 bg-[#080808] pb-safe" // pb-safe handles iPhone notch area
+               className="shrink-0 p-6 border-t border-white/10 bg-[#080808] pb-safe"
              >
                 <div className="flex justify-between items-center mb-4 text-gray-500 text-[10px] font-mono uppercase tracking-widest">
                   <span>Los Angeles, CA</span>
@@ -151,13 +216,11 @@ const Navbar = () => {
   );
 };
 
-
 function App() {
   return (
     <Router>
       <Navbar />
-      {/* Dark background for the whole app */}
-      <div className="pt-20 min-h-screen bg-[#050505]">
+      <div className="min-h-screen bg-[#050505]">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/portfolio" element={<Portfolio />} />
